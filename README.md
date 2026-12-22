@@ -37,10 +37,15 @@ Necesitas PHP 8.2 o superior, Composer, Node.js y MySQL.
    php artisan key:generate
    php artisan migrate --seed
    php artisan storage:link
+   php artisan usuario:crear-admin
    php artisan serve
    ```
 
-5. Abre `http://localhost:8000/register` y crea una cuenta con el rol que quieras probar.
+   `usuario:crear-admin` te pide un nombre, un correo y una contraseña para crear tu administrador.
+
+5. Abre `http://localhost:8000` e inicia sesión con esa cuenta.
+
+Quien se registra desde la web entra como vendedor. Solo un administrador puede asignar otro rol, desde la sección Usuarios.
 
 ## Autor
 

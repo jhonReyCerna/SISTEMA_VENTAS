@@ -20,8 +20,7 @@ class RegisteredUserController extends Controller
      */
     public function create(): View
     {
-        $roles = Role::all();
-        return view('auth.register', compact('roles'));
+        return view('auth.register');
     }
 
     /**
@@ -35,14 +34,16 @@ class RegisteredUserController extends Controller
             'nombre' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:usuarios,email'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'id_rol' => ['required', 'exists:roles,id_rol'],
         ]);
+
+        // El rol no se toma del formulario: solo un Admin puede asignar otro.
+        $rol = Role::where('nombre', 'Vendedor')->firstOrFail();
 
         $user = User::create([
             'nombre' => $request->nombre,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'id_rol' => $request->id_rol,
+            'id_rol' => $rol->id_rol,
             'estado' => 'ACTIVO',
         ]);
 
