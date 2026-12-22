@@ -35,6 +35,29 @@
 
                 <hr>
 
+                @if($venta->detalles->isNotEmpty())
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th class="text-right">Cantidad</th>
+                                <th class="text-right">Precio</th>
+                                <th class="text-right">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($venta->detalles as $detalle)
+                                <tr>
+                                    <td>{{ $detalle->producto->nombre }}</td>
+                                    <td class="text-right">{{ $detalle->cantidad }}</td>
+                                    <td class="text-right">S/ {{ number_format($detalle->precio_unitario, 2) }}</td>
+                                    <td class="text-right">S/ {{ number_format($detalle->subtotal, 2) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+
                 <div class="row">
                     <div class="col-12">
                         <h4 class="text-right">Total: <strong class="text-success">S/ {{ number_format($venta->total, 2) }}</strong></h4>

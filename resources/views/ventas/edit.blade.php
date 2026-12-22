@@ -53,7 +53,10 @@
 
                     <div class="form-group">
                         <label for="total">Total (S/)</label>
-                        <input type="number" step="0.01" class="form-control @error('total') is-invalid @enderror" id="total" name="total" value="{{ old('total', $venta->total) }}" required>
+                        <input type="number" step="0.01" class="form-control @error('total') is-invalid @enderror" id="total" name="total" value="{{ old('total', $venta->total) }}" required {{ $venta->detalles->isNotEmpty() ? 'readonly' : '' }}>
+                        @if($venta->detalles->isNotEmpty())
+                            <small class="form-text text-muted">El total es la suma de los productos de la venta.</small>
+                        @endif
                         @error('total')
                             <span class="invalid-feedback">{{ $message }}</span>
                         @enderror
