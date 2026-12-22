@@ -13,14 +13,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('usuarios', function (Blueprint $table) {
-            $table->increments('id_usuario');
-            $table->unsignedInteger('id_rol')->nullable();
+            $table->integer('id_usuario', true);
+            $table->integer('id_rol')->nullable();
             $table->string('nombre', 100);
             $table->string('email', 100)->unique();
             $table->string('password', 255);
             $table->string('estado', 20)->default('ACTIVO');
             $table->timestamp('fecha_creacion')->default(DB::raw('CURRENT_TIMESTAMP'));
-            $table->foreign('id_rol')->references('id_rol')->on('roles')->onDelete('set null');
+            // La clave foránea hacia roles se agrega en 2025_12_31_000001, cuando esa tabla ya existe.
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
