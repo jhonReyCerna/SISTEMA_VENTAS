@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Role;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -27,9 +28,20 @@ class UserFactory extends Factory
             'nombre' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'password' => static::$password ??= Hash::make('password'),
-            'id_rol' => 1,
+            'id_rol' => fn () => Role::firstOrCreate(['nombre' => 'Vendedor'])->id_rol,
             'estado' => 'ACTIVO',
+            'email_verified_at' => now(),
         ];
+    }
+
+    /**
+     * Indicate that the user is an administrator.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'id_rol' => Role::firstOrCreate(['nombre' => 'Admin'])->id_rol,
+        ]);
     }
 
     /**

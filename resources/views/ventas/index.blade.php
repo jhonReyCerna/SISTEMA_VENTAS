@@ -83,6 +83,9 @@
                                     <a href="{{ route('ventas.show', $venta->id_venta) }}" class="btn btn-info btn-sm" title="Ver detalle">
                                         <i class="fas fa-eye"></i>
                                     </a>
+                                    <a href="{{ route('ventas.edit', $venta->id_venta) }}" class="btn btn-warning btn-sm" title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
                                     <a href="{{ route('ventas.pdf', $venta->id_venta) }}" class="btn btn-danger btn-sm" target="_blank" title="Descargar PDF">
                                         <i class="fas fa-file-pdf"></i>
                                     </a>

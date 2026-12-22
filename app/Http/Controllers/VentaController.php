@@ -82,7 +82,10 @@ class VentaController extends Controller
      */
     public function edit(Venta $venta)
     {
-        $clientes = Cliente::where('estado', 'ACTIVO')->get();
+        // Incluye al cliente de la venta aunque ahora esté inactivo
+        $clientes = Cliente::where('estado', 'ACTIVO')
+            ->orWhere('id_cliente', $venta->id_cliente)
+            ->get();
         return view('ventas.edit', compact('venta', 'clientes'));
     }
 

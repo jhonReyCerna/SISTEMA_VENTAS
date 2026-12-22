@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -19,9 +18,7 @@ class DatabaseSeeder extends Seeder
         // Ejecutar RoleSeeder primero
         $this->call(RoleSeeder::class);
 
-        User::factory(15)->create([
-            'id_rol' => Role::where('nombre', 'Vendedor')->value('id_rol'),
-        ]);
+        User::factory(15)->create();
 
         // Ejecutar ClienteSeeder
         $this->call(ClienteSeeder::class);
