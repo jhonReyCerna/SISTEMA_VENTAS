@@ -92,7 +92,7 @@
                                     <a href="{{ route('ventas.ticket', $venta->id_venta) }}" class="btn btn-secondary btn-sm" target="_blank" title="Imprimir ticket">
                                         <i class="fas fa-print"></i>
                                     </a>
-                                    <form action="{{ route('ventas.destroy', $venta->id_venta) }}" method="POST" style="display:inline;" onsubmit="return confirm('¿Estás seguro?');">
+                                    <form action="{{ route('ventas.destroy', $venta->id_venta) }}" method="POST" style="display:inline;" onsubmit="return confirm('¿Eliminar esta venta? Sus productos volverán al stock.');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-danger btn-sm" title="Eliminar">

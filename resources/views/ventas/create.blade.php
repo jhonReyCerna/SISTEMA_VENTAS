@@ -50,17 +50,36 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label for="total">Total (S/)</label>
-                        <input type="number" step="0.01" class="form-control @error('total') is-invalid @enderror" id="total" name="total" value="{{ old('total', 0) }}" required>
-                        @error('total')
-                            <span class="invalid-feedback">{{ $message }}</span>
-                        @enderror
-                    </div>
+                    <label>Productos</label>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th style="width: 120px;">Cantidad</th>
+                                <th style="width: 130px;" class="text-right">Subtotal</th>
+                                <th style="width: 50px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="filas">
+                            @foreach(old('productos', [['cantidad' => 1]]) as $i => $fila)
+                                @include('ventas._fila_producto', ['i' => $i, 'fila' => $fila])
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="2" class="text-right">Total</th>
+                                <th class="text-right">S/ <span id="total">0.00</span></th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <button type="button" class="btn btn-success btn-sm" id="agregar">
+                        <i class="fas fa-plus"></i> Agregar producto
+                    </button>
 
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i> Esta es una versión simplificada del registro de ventas. El total debe calcularse manualmente por ahora.
-                    </div>
+                    <template id="plantilla-fila">
+                        @include('ventas._fila_producto', ['i' => '__i__', 'fila' => ['cantidad' => 1]])
+                    </template>
                 </div>
 
                 <div class="card-footer">
@@ -75,4 +94,39 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('extra_js')
+<script>
+    (function () {
+        const filas = document.getElementById('filas');
+        const plantilla = document.getElementById('plantilla-fila').innerHTML;
+        let siguiente = {{ count(old('productos', [[]])) }} + 1000;
+
+        // Solo muestra el total; el servidor lo vuelve a calcular al guardar
+        function calcular() {
+            let total = 0;
+            filas.querySelectorAll('tr').forEach(function (fila) {
+                const opcion = fila.querySelector('select').selectedOptions[0];
+                const subtotal = (opcion.dataset.precio || 0) * (fila.querySelector('input').value || 0);
+                fila.querySelector('.subtotal').textContent = subtotal.toFixed(2);
+                total += subtotal;
+            });
+            document.getElementById('total').textContent = total.toFixed(2);
+        }
+
+        document.getElementById('agregar').addEventListener('click', function () {
+            filas.insertAdjacentHTML('beforeend', plantilla.replaceAll('__i__', siguiente++));
+            calcular();
+        });
+        filas.addEventListener('click', function (e) {
+            if (e.target.closest('.quitar') && filas.children.length > 1) {
+                e.target.closest('tr').remove();
+                calcular();
+            }
+        });
+        filas.addEventListener('input', calcular);
+        calcular();
+    })();
+</script>
 @endsection

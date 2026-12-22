@@ -5,7 +5,7 @@ Aplicación web para gestionar clientes, productos, ventas y stock, hecha con La
 ## Funcionalidades
 
 - **Clientes, categorías y productos:** registro, edición y búsqueda.
-- **Ventas:** boletas y facturas, comprobante en PDF, ticket para imprimir y exportación a CSV.
+- **Ventas:** registro con varios productos, que calcula el total y descuenta el stock; boletas y facturas, comprobante en PDF, ticket para imprimir y exportación a CSV.
 - **Stock:** entradas y salidas, con validación para no retirar más de lo disponible.
 - **Reportes:** ventas por fecha y por usuario, productos más vendidos, alertas de stock y kardex.
 - **Usuarios y roles:** administrador, supervisor y vendedor. Cada rol accede solo a sus secciones.

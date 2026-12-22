@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Venta;
 use App\Models\Cliente;
+use App\Models\MovimientoStock;
 use App\Models\Producto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Exports\VentasExport;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -58,12 +60,69 @@ class VentaController extends Controller
         $validated = $request->validate([
             'id_cliente' => 'required|exists:clientes,id_cliente',
             'tipo_comprobante' => 'required|in:BOLETA,FACTURA',
-            'total' => 'required|numeric|min:0',
+            'productos' => 'required|array|min:1',
+            'productos.*.id_producto' => 'required|integer|distinct',
+            'productos.*.cantidad' => 'required|integer|min:1',
+        ], [
+            'productos.required' => 'Agrega al menos un producto.',
+            'productos.*.id_producto.required' => 'Selecciona un producto en cada fila.',
+            'productos.*.id_producto.distinct' => 'Un producto está repetido. Usa una sola fila y cambia la cantidad.',
+            'productos.*.cantidad.*' => 'La cantidad debe ser un número entero mayor que cero.',
         ]);
 
-        $validated['id_usuario'] = Auth::id();
+        // La transacción guarda todo o nada: si algo falla, no queda una venta a medias
+        DB::transaction(function () use ($validated) {
+            // lockForUpdate evita que dos ventas simultáneas usen el mismo stock
+            $productos = Producto::where('estado', 'ACTIVO')
+                ->whereIn('id_producto', array_column($validated['productos'], 'id_producto'))
+                ->orderBy('id_producto')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id_producto');
 
-        Venta::create($validated);
+            $detalles = [];
+            foreach ($validated['productos'] as $i => $fila) {
+                $producto = $productos->get($fila['id_producto']);
+
+                if (!$producto) {
+                    throw ValidationException::withMessages([
+                        "productos.$i.id_producto" => 'El producto seleccionado no está disponible.',
+                    ]);
+                }
+                if ($producto->stock < $fila['cantidad']) {
+                    throw ValidationException::withMessages([
+                        "productos.$i.cantidad" => "Stock insuficiente de {$producto->nombre}. Stock actual: {$producto->stock}",
+                    ]);
+                }
+
+                // El precio sale de la base de datos, no del formulario
+                $detalles[] = [
+                    'id_producto' => $producto->id_producto,
+                    'cantidad' => $fila['cantidad'],
+                    'precio_unitario' => $producto->precio_venta,
+                    'subtotal' => round($producto->precio_venta * $fila['cantidad'], 2),
+                ];
+            }
+
+            $venta = Venta::create([
+                'id_cliente' => $validated['id_cliente'],
+                'id_usuario' => Auth::id(),
+                'tipo_comprobante' => $validated['tipo_comprobante'],
+                'total' => array_sum(array_column($detalles, 'subtotal')),
+            ]);
+            $venta->detalles()->createMany($detalles);
+
+            foreach ($detalles as $detalle) {
+                $productos[$detalle['id_producto']]->decrement('stock', $detalle['cantidad']);
+
+                MovimientoStock::create([
+                    'id_producto' => $detalle['id_producto'],
+                    'tipo_movimiento' => 'SALIDA',
+                    'cantidad' => $detalle['cantidad'],
+                    'motivo' => "Venta #{$venta->id_venta}",
+                ]);
+            }
+        });
 
         return redirect()->route('ventas.index')->with('success', 'Venta registrada exitosamente');
     }
@@ -100,6 +159,11 @@ class VentaController extends Controller
             'total' => 'required|numeric|min:0',
         ]);
 
+        // Si la venta tiene productos, su total es la suma de ellos y no se edita a mano
+        if ($venta->detalles()->exists()) {
+            unset($validated['total']);
+        }
+
         $venta->update($validated);
 
         return redirect()->route('ventas.index')->with('success', 'Venta actualizada exitosamente');
@@ -110,7 +174,24 @@ class VentaController extends Controller
      */
     public function destroy(Venta $venta)
     {
-        $venta->delete();
+        DB::transaction(function () use ($venta) {
+            // Bloquea la venta para que no se devuelva el stock dos veces
+            $venta = Venta::lockForUpdate()->findOrFail($venta->id_venta);
+
+            foreach ($venta->detalles()->orderBy('id_producto')->get() as $detalle) {
+                Producto::where('id_producto', $detalle->id_producto)->increment('stock', $detalle->cantidad);
+
+                MovimientoStock::create([
+                    'id_producto' => $detalle->id_producto,
+                    'tipo_movimiento' => 'ENTRADA',
+                    'cantidad' => $detalle->cantidad,
+                    'motivo' => "Venta #{$venta->id_venta} eliminada",
+                ]);
+            }
+
+            $venta->detalles()->delete();
+            $venta->delete();
+        });
 
         return redirect()->route('ventas.index')->with('success', 'Venta eliminada exitosamente');
     }
