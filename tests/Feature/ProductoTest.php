@@ -14,7 +14,7 @@ class ProductoTest extends TestCase
 
     public function test_usuario_puede_crear_editar_y_eliminar_producto()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $categoria = Categoria::factory()->create();
 
         // Crear producto
